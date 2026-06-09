@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Real-time plant disease detection dashboard powered by AI and Raspberry Pi camera">
+    <title>PlantGuard — AI Disease Detection</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+    <!-- Ambient background blobs -->
+    <div class="ambient-bg">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div class="dashboard" id="dashboard">
+        <!-- Header -->
+        <header class="header" id="header">
+            <div class="header-left">
+                <div class="logo">
+                    <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2z" />
+                        <path d="M12 8c-2.2 0-4 1.8-4 4s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4z" />
+                        <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+                    </svg>
+                    <h1>PlantGuard</h1>
+                </div>
+                <span class="badge badge-live" id="status-badge">
+                    <span class="live-dot"></span>
+                    LIVE
+                </span>
+            </div>
+            <div class="header-right">
+                <div class="stat-pill" id="stat-total">
+                    <span class="stat-label">Detections</span>
+                    <span class="stat-value" id="total-count">0</span>
+                </div>
+                <div class="stat-pill" id="stat-diseases">
+                    <span class="stat-label">Diseases</span>
+                    <span class="stat-value" id="disease-count">0</span>
+                </div>
+                <div class="stat-pill stat-health" id="stat-health">
+                    <span class="stat-label">Health</span>
+                    <span class="stat-value" id="health-score">100%</span>
+                </div>
+
+                <div class="stat-pill" id="stat-temp">
+                    <span class="stat-label">Temp</span>
+                    <span class="stat-value" id="temp-value">--°C</span>
+                </div>
+                <div class="stat-pill" id="stat-humid">
+                    <span class="stat-label">Humid</span>
+                    <span class="stat-value" id="humid-value">--%</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Camera Feed -->
+        <section class="camera-section" id="camera-section">
+            <div class="camera-card">
+                <div class="camera-header">
+                    <div class="camera-title">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path
+                                d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                            <circle cx="12" cy="13" r="4" />
+                        </svg>
+                        <span>Live Camera Feed</span>
+                    </div>
+                    <span class="camera-res">640 × 480</span>
+                </div>
+                <div class="camera-feed-wrapper" id="camera-feed-wrapper">
+                    <img src="/video_feed" alt="Live camera feed" class="camera-feed" id="camera-feed">
+                    <div class="camera-overlay">
+                        <div class="corner corner-tl"></div>
+                        <div class="corner corner-tr"></div>
+                        <div class="corner corner-bl"></div>
+                        <div class="corner corner-br"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Detection History -->
+        <section class="history-section" id="history-section">
+            <div class="history-header">
+                <h2>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 8v4l3 3" />
+                        <circle cx="12" cy="12" r="10" />
+                    </svg>
+                    Detection History
+                </h2>
+                <button class="btn-clear" id="btn-clear" onclick="clearHistory()">Clear</button>
+            </div>
+            <div class="history-list" id="history-list">
+                <div class="history-empty" id="history-empty">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                        opacity="0.4">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z" />
+                        <path d="M2 17l10 5 10-5" />
+                        <path d="M2 12l10 5 10-5" />
+                    </svg>
+                    <p>Waiting for detections...</p>
+                    <span>AI is analyzing the camera feed</span>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Robot Toggle Button -->
+    <button class="robot-toggle" id="robot-toggle" onclick="toggleRobotPanel()">
+        <svg class="robot-icon-open" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="10" rx="2" />
+            <circle cx="12" cy="5" r="2" />
+            <path d="M12 7v4" />
+            <line x1="8" y1="16" x2="8" y2="16" />
+            <line x1="16" y1="16" x2="16" y2="16" />
+        </svg>
+        <svg class="robot-icon-close" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+        <span class="robot-label">Control</span>
+    </button>
+
+    <!-- Robot Control Panel -->
+    <aside class="robot-panel" id="robot-panel">
+        <div class="chatbot-header">
+            <div class="chatbot-header-left">
+                <div class="nvidia-logo"
+                    style="background: rgba(52, 211, 120, 0.1); border: 1px solid rgba(52, 211, 120, 0.2); border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
+                        <circle cx="12" cy="12" r="10" />
+                        <circle cx="12" cy="12" r="4" />
+                    </svg>
+                </div>
+                <div>
+                    <h3>Robot Control</h3>
+                    <span class="chatbot-subtitle">Navigation Mode</span>
+                </div>
+            </div>
+            <button class="chatbot-close" onclick="toggleRobotPanel()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="robot-body">
+            <div class="mode-switch-wrapper">
+                <span class="mode-label active" id="mode-label-manual">Manual</span>
+                <label class="mode-switch">
+                    <input type="checkbox" id="robot-mode-toggle" onchange="changeRobotMode(event)">
+                    <span class="slider round"></span>
+                </label>
+                <span class="mode-label" id="mode-label-auto">Auto</span>
+            </div>
+
+            <div class="dpad-container" id="dpad-container">
+                <div class="dpad">
+                    <button class="dpad-btn up" onmousedown="sendMove('forward')" onmouseup="sendMove('stop')"
+                        onmouseleave="sendMove('stop')" ontouchstart="sendMove('forward')"
+                        ontouchend="sendMove('stop')">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 19V5M5 12l7-7 7 7" />
+                        </svg>
+                    </button>
+                    <button class="dpad-btn left" onmousedown="sendMove('left')" onmouseup="sendMove('stop')"
+                        onmouseleave="sendMove('stop')" ontouchstart="sendMove('left')" ontouchend="sendMove('stop')">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 12H5M12 19l-7-7 7-7" />
+                        </svg>
+                    </button>
+                    <div class="dpad-center"></div>
+                    <button class="dpad-btn right" onmousedown="sendMove('right')" onmouseup="sendMove('stop')"
+                        onmouseleave="sendMove('stop')" ontouchstart="sendMove('right')" ontouchend="sendMove('stop')">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M5 12h14M12 5l7 7-7 7" />
+                        </svg>
+                    </button>
+                    <button class="dpad-btn down" onmousedown="sendMove('backward')" onmouseup="sendMove('stop')"
+                        onmouseleave="sendMove('stop')" ontouchstart="sendMove('backward')"
+                        ontouchend="sendMove('stop')">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 5v14M19 12l-7 7-7-7" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Chatbot Toggle Button -->
+    <button class="chatbot-toggle" id="chatbot-toggle" onclick="toggleChatbot()">
+        <svg class="chatbot-icon-open" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            <path d="M8 10h.01M12 10h.01M16 10h.01" />
+        </svg>
+        <svg class="chatbot-icon-close" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+        <span class="chatbot-label">Chatbot</span>
+    </button>
+
+    <!-- Chatbot Panel -->
+    <aside class="chatbot-panel" id="chatbot-panel">
+        <div class="chatbot-header">
+            <div class="chatbot-header-left">
+                <div class="nvidia-logo">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                        <rect width="24" height="24" rx="5" fill="url(#nvidia-grad)" />
+                        <text x="4" y="17" font-size="10" font-weight="bold" fill="white" font-family="Arial">NV</text>
+                        <defs>
+                            <linearGradient id="nvidia-grad" x1="0" y1="0" x2="24" y2="24">
+                                <stop offset="0%" stop-color="#76b900" />
+                                <stop offset="100%" stop-color="#1a7a00" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <div>
+                    <h3>PlantGuard AI</h3>
+                    <span class="chatbot-subtitle">Powered by NVIDIA NIM</span>
+                </div>
+            </div>
+            <button class="chatbot-close" onclick="toggleChatbot()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="chatbot-messages" id="chatbot-messages">
+            <div class="chat-message bot">
+                <div class="chat-avatar bot-avatar">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                        <rect width="24" height="24" rx="4" fill="url(#nvidia-grad2)" />
+                        <text x="3" y="16" font-size="9" font-weight="bold" fill="white" font-family="Arial">NV</text>
+                        <defs>
+                            <linearGradient id="nvidia-grad2" x1="0" y1="0" x2="24" y2="24">
+                                <stop offset="0%" stop-color="#76b900" />
+                                <stop offset="100%" stop-color="#1a7a00" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <div class="chat-bubble">
+                    👋 Hi! I'm your <strong>PlantGuard AI assistant</strong>, powered by NVIDIA NIM. Ask me about plant
+                    diseases, treatments, or anything detected by the camera!
+                </div>
+            </div>
+        </div>
+
+        <form class="chatbot-input-area" id="chatbot-form" onsubmit="sendMessage(event)">
+            <input type="text" class="chatbot-input" id="chatbot-input" placeholder="Ask about plant diseases..."
+                autocomplete="off">
+            <button type="submit" class="chatbot-send" id="chatbot-send">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="22" y1="2" x2="11" y2="13" />
+                    <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                </svg>
+            </button>
+        </form>
+    </aside>
+
+    <script src="/static/js/app.js"></script>
+</body>
+
+</html>

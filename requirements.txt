@@ -1,0 +1,7 @@
+flask
+opencv-python-headless
+numpy
+requests
+Pillow
+python-dotenv
+openai
